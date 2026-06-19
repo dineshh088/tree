@@ -1,0 +1,275 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Design tokens
+   ────────────────────────────────────────────────────────────────────────── */
+:root {
+  --bg-0: #060810;
+  --bg-1: #0a0d1a;
+  --glass: rgba(20, 24, 46, 0.55);
+  --glass-strong: rgba(24, 28, 54, 0.78);
+  --stroke: rgba(255, 255, 255, 0.08);
+  --stroke-strong: rgba(255, 255, 255, 0.16);
+  --text: #eef1fb;
+  --text-dim: #a7adca;
+  --text-faint: #6b7196;
+
+  --violet: #8b5cf6;
+  --cyan: #22d3ee;
+  --emerald: #34d399;
+  --gold: #fbbf24;
+  --rose: #fb7185;
+
+  color-scheme: dark;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-0);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(139, 92, 246, 0.4);
+  color: #fff;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.5), rgba(34, 211, 238, 0.4));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.8), rgba(34, 211, 238, 0.7));
+  background-clip: padding-box;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Component utilities
+   ────────────────────────────────────────────────────────────────────────── */
+@layer components {
+  /* NOTE: backdrop-filter is intentionally NOT used anywhere. A backdrop-filter
+     (or filter: blur) layer can make Chromium paint the whole region black while
+     another layer is transformed/animated (e.g. panning the tree). We use solid
+     translucent surfaces instead. */
+  .glass {
+    background: rgba(20, 24, 46, 0.82);
+    border: 1px solid var(--stroke);
+  }
+
+  .glass-strong {
+    background: rgba(22, 26, 50, 0.94);
+    border: 1px solid var(--stroke-strong);
+  }
+
+  /* Solid panel (NO backdrop-filter). Used for the tree canvas + its overlays:
+     a backdrop-filter panel wrapping a transformed/animated child can make
+     Chrome paint the whole region black while dragging. */
+  .surface-panel {
+    background: rgba(15, 19, 38, 0.66);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* Solid surface for tree nodes — NO backdrop-filter, so it stays cheap to
+     paint when the whole canvas is scaled (zoom). Critical for performance. */
+  .node-surface {
+    background:
+      linear-gradient(165deg, rgba(31, 37, 66, 0.96) 0%, rgba(17, 21, 42, 0.97) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .panel {
+    @apply glass rounded-3xl;
+    box-shadow:
+      0 24px 70px -28px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* Gradient text */
+  .text-gradient {
+    background: linear-gradient(100deg, #c4b5fd 0%, #67e8f9 45%, #6ee7b7 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Animated gradient border wrapper */
+  .gradient-ring {
+    position: relative;
+    isolation: isolate;
+  }
+  .gradient-ring::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.7), rgba(34, 211, 238, 0.5), rgba(52, 211, 153, 0.4));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* Shimmer sweep overlay (used on hover) */
+  .shimmer-overlay {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .shimmer-overlay::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -150%;
+    width: 60%;
+    height: 100%;
+    transform: skewX(-18deg);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.13),
+      transparent
+    );
+  }
+  .group:hover .shimmer-overlay::after {
+    animation: shimmer 1.1s ease;
+  }
+
+  /* Focus ring helper for inputs */
+  .field-input {
+    @apply w-full rounded-2xl bg-white/[0.03] px-4 pt-6 pb-2 text-[15px] text-white outline-none transition-all duration-200;
+    border: 1px solid var(--stroke);
+  }
+  .field-input::placeholder {
+    color: transparent;
+  }
+  .field-input:focus {
+    border-color: rgba(139, 92, 246, 0.6);
+    background: rgba(139, 92, 246, 0.06);
+    box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.12);
+  }
+  .field-input.has-error {
+    border-color: rgba(251, 113, 133, 0.6);
+  }
+  .field-input.has-error:focus {
+    box-shadow: 0 0 0 4px rgba(251, 113, 133, 0.14);
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .grab {
+    cursor: grab;
+  }
+  .grabbing {
+    cursor: grabbing;
+  }
+}
+
+@keyframes field-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.form-stagger > * {
+  animation: field-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.form-stagger > *:nth-child(1) {
+  animation-delay: 0.1s;
+}
+.form-stagger > *:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.form-stagger > *:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.form-stagger > *:nth-child(4) {
+  animation-delay: 0.25s;
+}
+.form-stagger > *:nth-child(5) {
+  animation-delay: 0.3s;
+}
+.form-stagger > *:nth-child(6) {
+  animation-delay: 0.35s;
+}
+.form-stagger > *:nth-child(7) {
+  animation-delay: 0.4s;
+}
+.form-stagger > *:nth-child(8) {
+  animation-delay: 0.45s;
+}
+.form-stagger > *:nth-child(9) {
+  animation-delay: 0.5s;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-9px);
+  }
+  38% {
+    transform: translateX(8px);
+  }
+  58% {
+    transform: translateX(-6px);
+  }
+  78% {
+    transform: translateX(4px);
+  }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
